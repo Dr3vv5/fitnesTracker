@@ -31,20 +31,21 @@ func parsePackage(data string) (int, time.Duration, error) {
 		return 0, 0, err
 	}
 
-	if steps < 0 { //проверка, что шагов - положительное число
+	if steps <= 0 { //проверка, что шагов - положительное число
 		return 0, 0, errors.New("Шагов не может быть отрицательное число")
 	}
 
 	//преобразование времени
 	preTime := activity[1]
-	partsTime := strings.Split(preTime, "h")
-	hours, err := strconv.Atoi(partsTime[0])
-	minutes, err := strconv.Atoi(strings.Split(partsTime[1], "m")[0])
+	duration, err := time.ParseDuration(preTime)
+	// проверка времени
 	if err != nil {
+		log.Println("Ошибка при парсинге длительности:", err)
+	}
+	if duration == 0 || duration < 0 {
+		err := errors.New("Время равно 0 или меньше 0")
 		return 0, 0, err
 	}
-	duration := time.Duration(hours)*time.Hour + time.Duration(minutes)*time.Minute
-
 	return steps, duration, nil
 }
 

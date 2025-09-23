@@ -30,19 +30,23 @@ func parseTraining(data string) (int, string, time.Duration, error) {
 		return 0, "", 0, err
 	}
 
-	if steps < 0 { //проверка, что шагов - положительное число
+	if steps <= 0 { //проверка, что шагов - положительное число
 		return 0, "", 0, errors.New("Шагов не может быть отрицательное число")
 	}
 
 	//преобразование времени
 	preTime := training[2]
-	partsTime := strings.Split(preTime, "h")
-	hours, err := strconv.Atoi(partsTime[0])
-	minutes, err := strconv.Atoi(strings.Split(partsTime[1], "m")[0])
+	duration, err := time.ParseDuration(preTime)
+	//проверка времени
 	if err != nil {
+		log.Println("Ошибка при парсинге длительности:", err)
 		return 0, "", 0, err
 	}
-	duration := time.Duration(hours)*time.Hour + time.Duration(minutes)*time.Minute
+	if duration == 0 || duration < 0 {
+		err := errors.New("Время равно 0 или меньше 0")
+		return 0, "", 0, err
+	}
+
 	return steps, training[1], duration, nil
 
 }
@@ -68,6 +72,10 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 
 		return "", err
 	}
+	if steps == 0 || weight == 0 || height == 0 {
+		err := errors.New("Нулевое значение критического показателя")
+		return "", err
+	}
 	//нахождение ккал в зависимости от типа тренировки
 	var ccal float64
 	switch trainFormat {
@@ -76,7 +84,7 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 	case "Бег":
 		ccal, err = RunningSpentCalories(steps, weight, height, duration)
 	default:
-		err = errors.New("Неизвестный тип тренировки")
+		err = errors.New("неизвестный тип тренировки")
 	}
 	if err != nil {
 		log.Printf("ошибка в ходе выполнения программы: %v\n", err)
@@ -95,7 +103,7 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 }
 func RunningSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
 	// Расчёт ккал при беге
-	if steps < 0 { //проверка, что шагов - положительное число
+	if steps <= 0 || weight <= 0 || height <= 0 { //проверка вводных
 		return 0, errors.New("Шагов не может быть отрицательное число")
 	}
 	if duration <= 0 {
@@ -108,7 +116,7 @@ func RunningSpentCalories(steps int, weight, height float64, duration time.Durat
 }
 
 func WalkingSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
-	if steps < 0 { //проверка, что шагов - положительное число
+	if steps <= 0 || weight <= 0 || height <= 0 { //проверка вводных
 		return 0, errors.New("Шагов не может быть отрицательное число")
 	}
 	if duration <= 0 { //проверка что время не отрицательное и не ровно 0
